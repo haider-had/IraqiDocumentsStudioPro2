@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for z in *.zip; do unzip -q -o "$z"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build
+        shell: bash
+        working-directory: IraqiDocumentsStudioPro
+        run: gradle assembleDebug --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - name: Show errors
+        if: failure()
+        shell: bash
+        run: |
+          grep -E -A3 '^e: |What went wrong|Could not resolve|error:' build.log | head -60 > errors.txt || true
+          { echo '### Build errors'; echo '```'; cat errors.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Build failed::$(head -c 600 errors.txt | tr '\n' ' ')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: IraqiDocumentsStudioPro/app/build/outputs/apk/debug/*.apk
