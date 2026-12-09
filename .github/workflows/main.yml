@@ -26,13 +26,11 @@ jobs:
           set -e
           BUILD_ROOT="$GITHUB_WORKSPACE"
 
-          # If a zip archive is uploaded in the repo, extract it cleanly
           ZIP_FILE=$(find "$GITHUB_WORKSPACE" -maxdepth 3 -name "*.zip" | head -n 1 || true)
           if [ -n "$ZIP_FILE" ]; then
             echo "Found zip archive: $ZIP_FILE"
             mkdir -p "$GITHUB_WORKSPACE/_extracted_proj"
             unzip -q -o "$ZIP_FILE" -d "$GITHUB_WORKSPACE/_extracted_proj"
-            # If the zip had a single top-level wrapper folder, step into it
             SUB_COUNT=$(find "$GITHUB_WORKSPACE/_extracted_proj" -mindepth 1 -maxdepth 1 -type d | wc -l)
             FILE_COUNT=$(find "$GITHUB_WORKSPACE/_extracted_proj" -mindepth 1 -maxdepth 1 -not -type d | wc -l)
             if [ "$SUB_COUNT" -eq 1 ] && [ "$FILE_COUNT" -eq 0 ]; then
@@ -42,7 +40,6 @@ jobs:
             fi
           fi
 
-          # Locate directory containing settings.gradle.kts or settings.gradle
           if [ ! -f "$BUILD_ROOT/settings.gradle.kts" ] && [ ! -f "$BUILD_ROOT/settings.gradle" ]; then
             FOUND_SETTINGS=$(find "$GITHUB_WORKSPACE" -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1 || true)
             if [ -n "$FOUND_SETTINGS" ]; then
