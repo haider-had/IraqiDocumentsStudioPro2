@@ -17,7 +17,6 @@ jobs:
         run: |
           ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
           if [ -n "$ZIP_FILE" ]; then
-            echo "Found zip file: $ZIP_FILE"
             unzip -o "$ZIP_FILE" -d extracted_project
           fi
 
@@ -35,7 +34,7 @@ jobs:
           SETTINGS_FILE=$(find . -name "settings.gradle*" | head -n 1)
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJECT_DIR"
-          gradle assembleDebug --stacktrace
+          gradle assembleDebug --console=plain > build_log.txt 2>&1 || (grep -E "e: |FAILURE:|What went wrong:" -A 5 build_log.txt && exit 1)
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
