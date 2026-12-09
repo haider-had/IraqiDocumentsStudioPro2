@@ -21,36 +21,39 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Ensure Gradle wrapper exists
+      - name: Setup Gradle Wrapper
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-          elif command -v gradle >/dev/null 2>&1; then
-            gradle wrapper --gradle-version 8.9
-            chmod +x ./gradlew
+          set -e
+          mkdir -p gradle/wrapper
+          cat <<'EOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar
           fi
+          if [ ! -f gradlew ]; then
+            curl -fsSL -o gradlew \
+              https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradlew
+          fi
+          chmod +x gradlew
+          ./gradlew --version
 
       - name: Run unit tests (non-blocking)
         continue-on-error: true
-        run: |
-          if [ -x ./gradlew ]; then
-            ./gradlew test --console=plain
-          else
-            gradle test --console=plain
-          fi
+        run: ./gradlew test --console=plain
 
       - name: Build debug APK
         run: |
-          if [ -x ./gradlew ]; then
-            ./gradlew assembleDebug --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
-          else
-            gradle assembleDebug --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
-          fi
-
-      - name: Show errors if build failed
-        if: failure()
-        run: |
-          grep -E -A3 '^e: |What went wrong|Could not resolve|error:' build.log | head -n 60 || true
+          set +e
+          ./gradlew assembleDebug --console=plain > "$GITHUB_WORKSPACE/build.log" 2>&1
+          EXIT_CODE=$?
+          cat "$GITHUB_WORKSPACE/build.log"
+          exit $EXIT_CODE
 
       - name: Upload build log
         if: always()
