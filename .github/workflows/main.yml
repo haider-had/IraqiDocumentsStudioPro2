@@ -49,13 +49,17 @@ jobs:
           chmod +x gradlew
           ./gradlew --version
 
+      - name: Run unit tests (non-blocking)
+        continue-on-error: true
+        run: ./gradlew test --console=plain
+
       - name: Build debug APK
         run: |
           set +e
           ./gradlew assembleDebug --console=plain > "$GITHUB_WORKSPACE/build.log" 2>&1
           EXIT_CODE=$?
-          echo "=== FIRST 35 LINES OF BUILD LOG ==="
-          head -n 35 "$GITHUB_WORKSPACE/build.log" || true
+          echo "=== TOP OF BUILD.LOG ==="
+          head -n 25 "$GITHUB_WORKSPACE/build.log" || true
           echo "=== EXIT CODE: $EXIT_CODE ==="
           exit $EXIT_CODE
 
